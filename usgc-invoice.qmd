@@ -1,0 +1,142 @@
+---
+title: ""
+format:
+  pdf:
+    documentclass: article
+    pdf-engine: xelatex
+    geometry: "letterpaper, margin=1in"
+    include-in-header:
+      text: |
+        \usepackage{longtable}
+        \usepackage{xcolor}
+        \renewcommand{\familydefault}{\ttdefault}
+        % Line item counter/generator
+        \newcounter{linenum}
+        \newcommand{\lineitem}[5]{%
+            % #1 = SKU, #2 = Description, #3 = Unit Rate, #4 = Count, #5 = Amount
+            \stepcounter{linenum}%
+            \thelinenum & #1 & #2 & & #3 & #4 & #5\\
+        }
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{python}
+#| results: asis
+from IPython.display import display, Latex
+import json
+
+
+def tex_escape(value) -> str:
+    """Minimal TeX escaping for user-provided text."""
+    text = str(value)
+    return (text.replace("\\", "\\textbackslash{}")
+                 .replace("&", "\\&")
+                 .replace("%", "\\%")
+                 .replace("$", "\\$")
+                 .replace("#", "\\#")
+                 .replace("_", "\\_")
+                 .replace("{", "\\{")
+                 .replace("}", "\\}")
+                 .replace("~", "\\textasciitilde{}")
+                 .replace("^", "\\textasciicircum{}"))
+
+
+def money(amount: float) -> str:
+    return f"{amount:,.2f}"
+
+
+# ---- Edit invoice-data.json to generate a new invoice ----
+with open("invoice-data.json", encoding="utf-8") as f:
+    data = json.load(f)
+
+items = data["items"]
+subtotal = sum(i["unit"] * i["count"] for i in items)
+net = subtotal - data["discount"]
+total = net + data["tax"]
+
+company_lines = "\\\\\n".join(
+    [f"\\textbf{{{tex_escape(data['company']['name'])}}}"] +
+    [tex_escape(line) for line in data["company"]["lines"]]
+)
+
+invoice_table = rf"""\begin{{tabular}}{{|ll|}}
+\hline
+\textbf{{Invoice \#:}} & {tex_escape(data['invoice']['number'])} \\
+\textbf{{Invoice Created:}} & {tex_escape(data['invoice']['created'])} \\
+\textbf{{Invoice Due:}} & {tex_escape(data['invoice']['due'])} \\
+\hline
+\end{{tabular}}"""
+
+bill_to_lines = "\\\\\n".join(tex_escape(line) for line in data["billed_to"])
+
+latex = rf"""\noindent
+\begin{{tabular}}[t]{{@{{}}l@{{}}}}
+{company_lines}\\
+\end{{tabular}}%
+\hfill%
+\raisebox{{\dimexpr-\height+\ht\strutbox}}[0pt][0pt]{{%
+{invoice_table}}}
+
+\vspace{{20pt}}
+
+\noindent\textbf{{Billed To:}}\\
+{bill_to_lines}\\
+
+\vspace{{10pt}}
+
+\noindent
+\begin{{tabular}}{{@{{}}ll@{{}}}}
+Order No.: & {tex_escape(data['order']['number'])} \\
+Checkout No.: & {tex_escape(data['order']['checkout'])} \\
+Purchase Date: & {tex_escape(data['order']['purchase_date'])}
+\end{{tabular}}
+
+\vspace{{10pt}}
+
+\setcounter{{linenum}}{{0}}
+\begin{{longtable}}{{r l p{{3in}} l r r r}}
+\multicolumn{{7}}{{c}}{{\textbf{{Order {tex_escape(data['order']['number'])}}}}}\\
+\textbf{{\#}} & \textbf{{SKU}} & \textbf{{Desc.}} & & \textbf{{Unit Rate}} & \textbf{{Count}} & \textbf{{Amount (USD)}}\\
+\hline
+"""
+
+for item in items:
+    latex += (
+        rf"\lineitem{{{tex_escape(item['sku'])}}}{{{tex_escape(item['desc'])}}}{{{money(item['unit'])}}}{{{item['count']}}}{{{money(item['unit'] * item['count'])}}}"
+        + "\n"
+    )
+
+latex += rf"""\hline
+\multicolumn{{6}}{{r}}{{Subtotal}} & {money(subtotal)}\\
+\multicolumn{{6}}{{r}}{{Discount}} & -{money(data['discount'])}\\
+\hline
+\multicolumn{{6}}{{r}}{{Net Sales Total}} & {money(net)}\\
+\multicolumn{{6}}{{r}}{{Tax}} & {money(data['tax'])}\\
+\hline\hline
+\multicolumn{{6}}{{r}}{{\textbf{{Total}}}} & \textbf{{{money(total)}}}\\
+\multicolumn{{7}}{{r}}{{}}\\
+\multicolumn{{7}}{{c}}{{Invoice Status: {tex_escape(data['invoice']['status'])}}}\\
+\multicolumn{{7}}{{r}}{{}}\\
+\hline
+\multicolumn{{6}}{{r}}{{Paid}} & -{money(total)}\\
+\hline
+\multicolumn{{6}}{{r}}{{\textbf{{Balance}}}} & \textbf{{{money(0)}}}\\
+\end{{longtable}}
+
+\noindent
+\begin{{tabular}}{{@{{}}ll@{{}}}}
+Payment Method: & {tex_escape(data['payment_method'])}\\
+\end{{tabular}}
+
+\begin{{center}}
+***\\
+Thank you for your business.\\
+{tex_escape(data['company']['name'])}
+\end{{center}}
+"""
+
+display(Latex(latex))
+```

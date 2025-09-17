@@ -1,0 +1,39 @@
+{
+  "company": {
+    "name": "U.S. Graphics Company",
+    "lines": [
+      "PO Box 32871",
+      "Phoenix, AZ 85064",
+      "billing@usgraphics.com"
+    ]
+  },
+  "invoice": {
+    "number": "102-AA7JHF2E",
+    "created": "Sep 16, 2025",
+    "due": "Oct 15, 2025",
+    "status": "P A I D"
+  },
+  "billed_to": [
+    "European Graphics GmbH.",
+    "404 Nonexistentstrasse, Unit 2B,",
+    "70128, Stuttgart, Germany",
+    "P.O. No. 100-20358238",
+    "VAT ID 82382101"
+  ],
+  "order": {
+    "number": "TZR29K0",
+    "checkout": "RXL02W4WKQZK6WN4NY5K",
+    "purchase_date": "Sep 16, 2025"
+  },
+  "items": [
+    {"sku": "FX-400", "desc": "Berkeley Mono Startup", "unit": 495.0, "count": 1},
+    {"sku": "MX-004", "desc": "Berkeley Mono Standard Fonts", "unit": 0.0, "count": 1},
+    {"sku": "MX-017", "desc": "Berkeley Mono Ligatures", "unit": 0.0, "count": 1},
+    {"sku": "TS-024", "desc": "Berkeley Mono Standard Compiler", "unit": 0.0, "count": 1},
+    {"sku": "MX-014", "desc": "Berkeley Mono Web Fonts", "unit": 295.0, "count": 1},
+    {"sku": "MX-020", "desc": "Berkeley Mono App License", "unit": 395.0, "count": 1}
+  ],
+  "discount": 90.0,
+  "tax": 0.0,
+  "payment_method": "VISA x 4242"
+}
